@@ -190,9 +190,8 @@ function renderEditor(){
  </div>`).join("");
  document.querySelectorAll("#editorList input").forEach(el=>el.oninput=()=>{
   schedule[selected][Number(el.dataset.i)][el.dataset.k]=el.value;
-  render();
   $("saveStatus").textContent="Есть несохранённые изменения";
- });
+});
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{
   schedule[selected].splice(Number(b.dataset.delete),1);render();
  });
