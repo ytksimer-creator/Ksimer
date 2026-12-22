@@ -1,29 +1,260 @@
-<!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090b10"><meta name="description" content="Школьное расписание Ksimer">
-<link rel="manifest" href="./manifest.webmanifest"><title>Ksimer — расписание</title>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ksimer — Расписание</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:dark;--bg:#080a0f;--panel:rgba(25,29,39,.72);--line:rgba(210,220,240,.12);--muted:#929bad;--accent:#a8c7ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1b2432 0,transparent 42%),linear-gradient(145deg,#090b10,#10141d);color:#f4f6fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:22px 16px 40px}
-main{max-width:680px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:8px 2px 22px}.brand{font-size:25px;font-weight:800;letter-spacing:.5px}.sub{color:var(--muted);font-size:12px;margin-top:2px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:#c9d5e8;background:#ffffff08}
-.hero,.lesson{background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 35px #0005,inset 0 1px #ffffff0b;backdrop-filter:blur(18px);border-radius:23px}
-.hero{padding:20px;margin-bottom:16px}.eyebrow{font-size:11px;letter-spacing:1.6px;color:var(--muted);font-weight:700}.now{font-size:25px;font-weight:800;margin:8px 0 3px}.details{color:#aeb8c9}.days{display:flex;gap:8px;overflow:auto;padding:3px 1px 14px;scrollbar-width:none}.day{border:1px solid var(--line);background:#ffffff08;color:#b8c2d2;border-radius:14px;padding:10px 14px;font-weight:700;white-space:nowrap}.day.active{background:#dce8ff;color:#101827;border-color:#dce8ff}.heading{font-size:17px;font-weight:750;margin:12px 2px}.lesson{display:grid;grid-template-columns:86px 1fr auto;gap:12px;align-items:center;padding:15px;margin:9px 0}.time{font-size:13px;font-weight:750;color:#c3d3ee;font-variant-numeric:tabular-nums}.subject{font-weight:700;font-size:15px}.room{font-size:12px;color:var(--muted);margin-top:3px}.tag{font-size:10px;color:#a8c7ff;border:1px solid #a8c7ff33;padding:5px 7px;border-radius:8px}.lesson.current{border-color:#9bbcff80;background:linear-gradient(110deg,#26354caa,#1b2431aa)}.empty{color:var(--muted);padding:22px;text-align:center}.foot{text-align:center;color:#697487;font-size:11px;margin-top:25px}
-@media(max-width:390px){.lesson{grid-template-columns:75px 1fr}.tag{display:none}.now{font-size:22px}}
-</style></head><body><main>
-<header class="top"><div><div class="brand">KSIMER<span style="color:#a8c7ff">.</span></div><div class="sub">ТВОЁ РАСПИСАНИЕ</div></div><div class="pill" id="clock">--:--</div></header>
-<section class="hero"><div class="eyebrow">СЕЙЧАС УРОК</div><div class="now" id="nowTitle">Загрузка…</div><div class="details" id="nowInfo">Проверяем расписание</div></section>
-<nav class="days" id="days"></nav><div class="heading" id="dayTitle">Расписание</div><section id="lessons"></section>
-<div class="foot">KSIMER · SCHOOL SCHEDULE</div></main>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#20252d,#090a0d 65%);color:#f4f5f7;font-family:Arial,sans-serif;min-height:100vh;padding:22px 15px}
+.wrap{max-width:720px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.logo{font-size:25px;font-weight:800;letter-spacing:2px}
+.sub{color:#858b96;font-size:12px;margin-top:5px}
+button,input{font:inherit}
+button{border:1px solid #ffffff18;background:#ffffff0b;color:#eee;border-radius:13px;padding:11px 15px;cursor:pointer}
+button:active{transform:scale(.98)}
+.card{background:linear-gradient(145deg,#ffffff12,#ffffff06);border:1px solid #ffffff18;border-radius:22px;padding:19px;margin-bottom:15px;box-shadow:0 12px 35px #0005;backdrop-filter:blur(15px)}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#9299a5;font-weight:bold}
+.now{font-size:27px;font-weight:750;margin:12px 0 7px}
+.muted{color:#9097a2;font-size:13px}
+.clock{font-size:24px;font-weight:700}
+.days{display:flex;gap:8px;overflow-x:auto;padding:3px 0 13px}
+.days button{min-width:52px}
+.days button.active{background:#e8edf5;color:#111;border-color:#e8edf5;font-weight:bold}
+.lesson{display:flex;align-items:center;gap:13px;padding:14px 12px;border-bottom:1px solid #ffffff12}
+.lesson:last-child{border:0}
+.time{font-size:12px;color:#9299a5;min-width:91px}
+.subject{font-weight:650;font-size:15px}
+.room{font-size:12px;color:#9299a5;margin-top:5px}
+.current{border:1px solid #aeb9ca55;background:#ffffff12}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input{width:100%;padding:12px;background:#11151b;color:white;border:1px solid #ffffff25;border-radius:12px;margin:6px 0 12px;outline:none}
+.primary{background:#e8edf5;color:#111;font-weight:bold}
+.danger{color:#ff9292}
+.editor{border-top:1px solid #ffffff18;margin-top:16px;padding-top:14px}
+.editrow{background:#ffffff08;border:1px solid #ffffff12;border-radius:14px;padding:12px;margin:10px 0}
+.editgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hidden{display:none!important}
+.status{font-size:12px;color:#aab2bf;margin-top:10px}
+@media(max-width:420px){.time{min-width:80px}.now{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><div class="logo">KSIMER</div><div class="sub">ТВОЁ ШКОЛЬНОЕ РАСПИСАНИЕ</div></div>
+ <div class="clock" id="clock">--:--</div>
+</header>
+
+<section class="card">
+ <div class="eyebrow">СЕЙЧАС УРОК</div>
+ <div class="now" id="currentSubject">Загрузка...</div>
+ <div class="muted" id="currentInfo">Получаем расписание</div>
+</section>
+
+<div class="days" id="days"></div>
+
+<section class="card">
+ <div class="eyebrow" id="dayTitle">РАСПИСАНИЕ</div>
+ <div id="lessons"></div>
+ <div class="status" id="status">Подключение...</div>
+</section>
+
+<section class="card">
+ <div style="display:flex;justify-content:space-between;align-items:center">
+  <div><div class="eyebrow">УПРАВЛЕНИЕ</div><div style="font-weight:bold;margin-top:7px">Панель администратора</div></div>
+  <button id="loginToggle">Войти</button>
+ </div>
+
+ <div id="loginBox" class="editor hidden">
+  <div class="muted">Вход доступен только администратору.</div>
+  <label class="muted">Электронная почта</label>
+  <input id="email" type="email" placeholder="Твоя почта">
+  <label class="muted">Пароль</label>
+  <input id="password" type="password" placeholder="Пароль">
+  <button class="primary" id="loginBtn">Войти</button>
+  <div class="status" id="loginStatus"></div>
+ </div>
+
+ <div id="adminBox" class="editor hidden">
+  <div class="muted">Ты вошёл как администратор.</div>
+  <div class="actions">
+   <button class="primary" id="saveBtn">Сохранить изменения</button>
+   <button id="addBtn">＋ Добавить урок</button>
+   <button id="logoutBtn">Выйти</button>
+  </div>
+  <div id="editorList"></div>
+  <div class="status" id="saveStatus"></div>
+ </div>
+</section>
+</div>
+
 <script>
-const schedule=[
-{day:"Понедельник",short:"ПН",lessons:[["13:15","13:55","Физ-ра","Спортзал"],["14:00","14:40","РоВаж","315"],["15:00","15:40","Русский язык","312"],["16:00","16:40","Алгебра","315"],["16:50","17:30","История","114"],["17:35","18:15","География","314"]]},
-{day:"Вторник",short:"ВТ",lessons:[["12:25","13:05","Биология","206"],["13:15","13:55","История","114"],["14:00","14:40","Английский язык","302"],["15:00","15:40","Алгебра","315"],["16:00","16:40","Труд","116 · корпус К1"],["16:50","17:30","Труд","116 · корпус К1"]]},
-{day:"Среда",short:"СР",lessons:[["12:25","13:05","Геометрия","315"],["13:15","13:55","География","314"],["14:00","14:40","Русский язык","306"],["15:00","15:40","Литература","306"],["16:00","16:40","Статистика","315"],["16:50","17:30","Английский язык","302"],["17:35","18:15","Физика","307"]]},
-{day:"Четверг",short:"ЧТ",lessons:[["12:25","13:05","Русский язык","306"],["13:15","13:55","Алгебра","315"],["14:00","14:40","История","114"],["15:00","15:40","Английский язык","302"],["16:00","16:40","Физ-ра","Спортзал"],["16:50","17:30","Физика","307"],["17:35","18:15","Биология","206"]]},
-{day:"Пятница",short:"ПТ",lessons:[["12:25","13:05","ИЗО","317"],["13:15","13:55","Геометрия","315"],["14:00","14:40","Русский язык","316"],["15:00","15:40","Литература","317"],["16:00","16:40","Информатика","201 / 311"],["16:50","17:30","Музыка","115"]]}];
-const days=document.querySelector('#days'),list=document.querySelector('#lessons');let selected=Math.max(0,Math.min(4,new Date().getDay()-1));
-function render(){days.innerHTML='';schedule.forEach((d,i)=>{let b=document.createElement('button');b.className='day'+(i===selected?' active':'');b.textContent=d.short;b.onclick=()=>{selected=i;render()};days.append(b)});let d=schedule[selected];document.querySelector('#dayTitle').textContent=d.day;list.innerHTML='';d.lessons.forEach((l,i)=>{let el=document.createElement('article');el.className='lesson';el.innerHTML=`<div class="time">${l[0]}<br>${l[1]}</div><div><div class="subject">${l[2]}</div><div class="room">Кабинет: ${l[3]}</div></div><div class="tag">${String(i+1).padStart(2,'0')}</div>`;list.append(el)});}
-function tick(){let now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0'),mins=now.getHours()*60+now.getMinutes();document.querySelector('#clock').textContent=hh+':'+mm;let idx=now.getDay()-1,found=null;if(idx>=0&&idx<5){found=schedule[idx].lessons.find(x=>{let [a,b]=[x[0],x[1]].map(t=>{let [h,m]=t.split(':').map(Number);return h*60+m});return mins>=a&&mins<=b})}document.querySelector('#nowTitle').textContent=found?found[2]:(idx>=0&&idx<5?'Сейчас нет урока':'Выходной');document.querySelector('#nowInfo').textContent=found?`${found[0]}–${found[1]} · кабинет ${found[3]}`:'Можно немного отдохнуть';}
-render();tick();setInterval(tick,30000);if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
-</script></body></html>
+const SUPABASE_URL = "https://btrubozyxpgrpnpytons.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZtuzohKJqy79ncdMuGuFLw_wq22U-2f";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const daysData = [
+ {name:"Понедельник",short:"ПН",lessons:[
+  ["13:15","13:55","Физ-ра","Спортзал"],
+  ["14:00","14:40","РоВаж","315"],
+  ["15:00","15:40","Русский язык","312"],
+  ["16:00","16:40","Алгебра","315"],
+  ["16:50","17:30","История","114"],
+  ["17:35","18:15","География","314"]
+ ]},
+ {name:"Вторник",short:"ВТ",lessons:[
+  ["12:25","13:05","Биология","206"],
+  ["13:15","13:55","История","114"],
+  ["14:00","14:40","Английский язык","302"],
+  ["15:00","15:40","Алгебра","315"],
+  ["16:00","16:40","Труд","116 · корпус К1"],
+  ["16:50","17:30","Труд","116 · корпус К1"]
+ ]},
+ {name:"Среда",short:"СР",lessons:[
+  ["12:25","13:05","Геометрия","315"],
+  ["13:15","13:55","География","314"],
+  ["14:00","14:40","Русский язык","306"],
+  ["15:00","15:40","Литература","306"],
+  ["16:00","16:40","Статистика","315"],
+  ["16:50","17:30","Английский язык","302"],
+  ["17:35","18:15","Физика","307"]
+ ]},
+ {name:"Четверг",short:"ЧТ",lessons:[
+  ["12:25","13:05","Русский язык","306"],
+  ["13:15","13:55","Алгебра","315"],
+  ["14:00","14:40","История","114"],
+  ["15:00","15:40","Английский язык","302"],
+  ["16:00","16:40","Физ-ра","Спортзал"],
+  ["16:50","17:30","Физика","307"],
+  ["17:35","18:15","Биология","206"]
+ ]},
+ {name:"Пятница",short:"ПТ",lessons:[
+  ["12:25","13:05","ИЗО","317"],
+  ["13:15","13:55","Геометрия","315"],
+  ["14:00","14:40","Русский язык","316"],
+  ["15:00","15:40","Литература","317"],
+  ["16:00","16:40","Информатика","201 / 311"],
+  ["16:50","17:30","Музыка","115"]
+ ]}
+];
+
+let schedule = daysData.map(d=>d.lessons.map(l=>({start:l[0],end:l[1],subject:l[2],room:l[3]})));
+let selected = new Date().getDay()-1;
+if(selected<0||selected>4)selected=0;
+let isAdmin=false;
+
+const $=id=>document.getElementById(id);
+function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function minutes(t){let [h,m]=t.split(":").map(Number);return h*60+m;}
+function renderDays(){
+ $("days").innerHTML=daysData.map((d,i)=>`<button class="${i===selected?'active':''}" data-day="${i}">${d.short}</button>`).join("");
+ document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{selected=Number(b.dataset.day);render();});
+}
+function render(){
+ renderDays();
+ $("dayTitle").textContent=daysData[selected].name.toUpperCase()+" · РАСПИСАНИЕ";
+ const now=new Date(),today=now.getDay()-1,nowM=now.getHours()*60+now.getMinutes();
+ $("lessons").innerHTML=(schedule[selected]||[]).map((l,i)=>{
+  let active=today===selected&&nowM>=minutes(l.start)&&nowM<minutes(l.end);
+  return `<div class="lesson ${active?'current':''}">
+   <div class="time">${escapeHTML(l.start)}–${escapeHTML(l.end)}</div>
+   <div><div class="subject">${escapeHTML(l.subject)}</div><div class="room">Кабинет: ${escapeHTML(l.room||"—")}</div></div>
+  </div>`;
+ }).join("")||'<div class="muted">Уроков пока нет</div>';
+ updateCurrent();
+ if(isAdmin)renderEditor();
+}
+function updateCurrent(){
+ const now=new Date(),d=now.getDay()-1,m=now.getHours()*60+now.getMinutes();
+ const list=schedule[d]||[];
+ const active=list.find(l=>m>=minutes(l.start)&&m<minutes(l.end));
+ const next=list.find(l=>minutes(l.start)>m);
+ if(active){$("currentSubject").textContent=active.subject;$("currentInfo").textContent=active.start+"–"+active.end+" · Кабинет "+active.room;}
+ else if(next){$("currentSubject").textContent="Следующий урок: "+next.subject;$("currentInfo").textContent="Начало в "+next.start+" · Кабинет "+next.room;}
+ else{$("currentSubject").textContent="Сейчас уроков нет";$("currentInfo").textContent="Можно отдохнуть";}
+}
+function renderEditor(){
+ $("editorList").innerHTML=(schedule[selected]||[]).map((l,i)=>`
+ <div class="editrow">
+  <div class="editgrid">
+   <div><label class="muted">Начало</label><input data-i="${i}" data-k="start" value="${escapeHTML(l.start)}" placeholder="12:25"></div>
+   <div><label class="muted">Конец</label><input data-i="${i}" data-k="end" value="${escapeHTML(l.end)}" placeholder="13:05"></div>
+  </div>
+  <label class="muted">Предмет</label><input data-i="${i}" data-k="subject" value="${escapeHTML(l.subject)}">
+  <label class="muted">Кабинет</label><input data-i="${i}" data-k="room" value="${escapeHTML(l.room)}">
+  <button class="danger" data-delete="${i}">Удалить урок</button>
+ </div>`).join("");
+ document.querySelectorAll("#editorList input").forEach(el=>el.oninput=()=>{
+  schedule[selected][Number(el.dataset.i)][el.dataset.k]=el.value;
+  render();
+  $("saveStatus").textContent="Есть несохранённые изменения";
+ });
+ document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{
+  schedule[selected].splice(Number(b.dataset.delete),1);render();
+ });
+}
+async function loadSchedule(){
+ const {data,error}=await db.from("ksimer_schedule").select("schedule").eq("id",1).maybeSingle();
+ if(error){$("status").textContent="Ошибка загрузки: "+error.message;return;}
+ if(data&&data.schedule&&Array.isArray(data.schedule.days)){
+  schedule=data.schedule.days;
+ }
+ $("status").textContent="Расписание синхронизировано";
+ render();
+}
+async function checkSession(){
+ const {data}=await db.auth.getSession();
+ isAdmin=!!data.session;
+ $("adminBox").classList.toggle("hidden",!isAdmin);
+ $("loginToggle").textContent=isAdmin?"Администратор":"Войти";
+ if(isAdmin){$("loginBox").classList.add("hidden");}
+}
+$("loginToggle").onclick=()=>{
+ if(!isAdmin)$("loginBox").classList.toggle("hidden");
+};
+$("loginBtn").onclick=async()=>{
+ $("loginStatus").textContent="Выполняется вход...";
+ const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){$("loginStatus").textContent="Не удалось войти: "+error.message;return;}
+ $("password").value="";
+ await checkSession();
+ $("loginStatus").textContent="Вход выполнен";
+ render();
+};
+$("logoutBtn").onclick=async()=>{
+ await db.auth.signOut();isAdmin=false;await checkSession();render();
+};
+$("addBtn").onclick=()=>{
+ schedule[selected].push({start:"12:25",end:"13:05",subject:"Новый урок",room:""});
+ render();
+};
+$("saveBtn").onclick=async()=>{
+ $("saveStatus").textContent="Сохраняем...";
+ const {data:sessionData}=await db.auth.getSession();
+ if(!sessionData.session){$("saveStatus").textContent="Сначала войди в аккаунт";return;}
+ const {error}=await db.from("ksimer_schedule").update({
+  schedule:{days:schedule},updated_at:new Date().toISOString()
+ }).eq("id",1);
+ $("saveStatus").textContent=error?"Ошибка: "+error.message:"Сохранено! У всех обновится расписание.";
+ $("status").textContent=error?"Не удалось сохранить":"Расписание синхронизировано";
+ render();
+};
+function tick(){
+ $("clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+ updateCurrent();
+}
+db.auth.onAuthStateChange(()=>{setTimeout(checkSession,0);});
+(async()=>{
+ await checkSession();
+ await loadSchedule();
+ tick();
+ setInterval(tick,1000);
+ setInterval(loadSchedule,10000);
+})();
+</script>
+</body>
+</html>
